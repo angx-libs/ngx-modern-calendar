@@ -2,7 +2,7 @@
 
 A small, themeable, multi-language calendar component for Angular.
 
-**[Live demo](https://angx-libs.github.io/ngx-modern-calendar/)** · [npm](https://www.npmjs.com/package/@angx/ngx-modern-calendar)
+**[Live demo](https://angx-libs.github.io/ngx-modern-calendar/)** · [npm](https://www.npmjs.com/package/@angx/ngx-modern-calendar) · [Docs](https://coderabhi.in/ngx-modern-calendar.html)
 
 ![Angular Modern Calendar](https://raw.githubusercontent.com/angx-libs/ngx-modern-calendar/master/src/assets/screenshot.png)
 
@@ -181,8 +181,19 @@ If you like my work and feel like buying me a coffee, please feel free to do so:
 
 [Buy Me A Coffee](https://buymeacoffee.com/er.abhishek)
 
+## Author
+
+Built and maintained by **Abhishek Singh**, a backend and AI engineer.
+
+I also build **[AITranslate](https://aitranslate.in)** — it translates text, images and PDFs
+across 132 languages and re-renders the result in place, so the fonts, colours and layout of the
+original survive the translation. It has a REST API with credit metering if you need it inside your
+own product.
+
+- Website and projects — [coderabhi.in](https://coderabhi.in)
+- Writing on backend, distributed systems and AI — [coderabhi.in/articles](https://coderabhi.in/articles/)
+- [GitHub](https://github.com/asingh0601) · [npm](https://www.npmjs.com/~onlyabhishek) · [Twitter](https://twitter.com/only_abhishek)
+
 ## License
 
-MIT © Abhishek Singh
-
-[GitHub](https://github.com/asingh0601) · [Twitter](https://twitter.com/only_abhishek)
+MIT © [Abhishek Singh](https://coderabhi.in)

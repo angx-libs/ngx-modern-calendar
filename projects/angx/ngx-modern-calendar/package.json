@@ -3,8 +3,11 @@
   "version": "3.0.1",
   "description": "A small, themeable, multi-language calendar component for Angular.",
   "license": "MIT",
-  "author": "Abhishek Singh",
-  "homepage": "https://github.com/angx-libs/ngx-modern-calendar#readme",
+  "author": {
+    "name": "Abhishek Singh",
+    "url": "https://coderabhi.in"
+  },
+  "homepage": "https://coderabhi.in/ngx-modern-calendar.html",
   "bugs": {
     "url": "https://github.com/angx-libs/ngx-modern-calendar/issues"
   },
