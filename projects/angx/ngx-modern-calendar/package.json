@@ -11,6 +11,9 @@
   "bugs": {
     "url": "https://github.com/angx-libs/ngx-modern-calendar/issues"
   },
+  "exports": {
+    ".": "./src/public-api.ts"
+  },
   "peerDependencies": {
     "@angular/common": "^21.0.0 || ^22.0.0",
     "@angular/core": "^21.0.0 || ^22.0.0"

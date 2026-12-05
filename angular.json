@@ -89,9 +89,10 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/angx/ngx-modern-calendar/ng-package.json"
+            "outputPath": "dist/angx/ngx-modern-calendar",
+            "tsConfig": "projects/angx/ngx-modern-calendar/tsconfig.lib.json"
           },
           "configurations": {
             "production": {
