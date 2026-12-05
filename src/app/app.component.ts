@@ -8,6 +8,11 @@ import {
 
 const LANGUAGES = ['en', 'es', 'fr', 'he', 'hi'] as const;
 
+function startOfToday(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 @Component({
   selector: 'app-root',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,8 +24,12 @@ export class AppComponent {
   readonly languages = LANGUAGES;
   readonly language = signal<string>('en');
 
-  /** Multi-select: clicking a date toggles it in and out of the list. */
-  readonly selectedDates = signal<Date[]>([new Date()]);
+  /**
+   * Multi-select: clicking a date toggles it in and out of the list. Seeded at
+   * local midnight, because that is what the calendar emits — a `new Date()`
+   * with a time on it never matched a click and so could not be toggled off.
+   */
+  readonly selectedDates = signal<Date[]>([startOfToday()]);
   readonly lastSelection = signal<CalendarSelection | null>(null);
 
   /** Only weekends are selectable in the filtered example. */

@@ -75,12 +75,12 @@ With `datesFilter` on, only days matching `availableWeekDays` or `availableDates
 |---|---|---|---|
 | `language` | `string` | `'en'` | `en`, `es`, `fr`, `he` or `hi`. Unknown codes fall back to `en`. |
 | `locale` | `CalendarLocale \| null` | `null` | A full locale of your own. Takes precedence over `language`. |
-| `selectedDates` | `readonly Date[]` | `[]` | Dates to render as selected. |
+| `selectedDates` | `readonly DateLike[]` | `[]` | Dates to render as selected. A `Date`, a timestamp or a `YYYY-MM-DD` string. |
 | `datesFilter` | `boolean` | `false` | Restrict selection to the available dates/weekdays below. |
 | `pastDates` | `boolean` | `true` | Allow selecting days before today. |
-| `availableDates` | `readonly AvailableDate[]` | `[]` | Selectable dates as ISO `YYYY-MM-DD`, plus any payload. |
+| `availableDates` | `readonly AvailableDate[]` | `[]` | Selectable dates as ISO `YYYY-MM-DD` (unpadded `2026-3-4` works too), plus any payload. |
 | `availableWeekDays` | `readonly AvailableWeekDay[]` | `[]` | Selectable weekdays (`0` = Sunday, or the locale's `longName`). |
-| `firstDayOfWeek` | `number \| null` | `null` | Override the locale's first column (`0` = Sunday). |
+| `firstDayOfWeek` | `number \| null` | `null` | Override the locale's first column (`0` = Sunday). The weekday header rotates with it. |
 
 ## Outputs
 
@@ -95,7 +95,7 @@ With `datesFilter` on, only days matching `availableWeekDays` or `availableDates
 |---|---|
 | `goToPreviousMonth()` / `goToNextMonth()` | Step the visible month. |
 | `goToMonth(offset)` | Step by `offset` months. |
-| `showMonthOf(date)` | Jump to the month containing `date`. |
+| `showMonthOf(date)` | Jump to the month containing `date` (a `Date`, a timestamp or a `YYYY-MM-DD` string). |
 
 ## Theming
 
@@ -139,6 +139,36 @@ export const ptLocale: CalendarLocale = {
 ```
 
 `firstDayOfWeek` must match the `days` ordering: it tells the grid which JavaScript weekday sits in column one.
+
+### Dates in, dates out
+
+`selectedDates` and `showMonthOf()` take a `DateLike` — a `Date`, a millisecond
+timestamp, or a date string — so values straight out of JSON or a route parameter
+work without converting them first. A `YYYY-MM-DD` string is read as a **local**
+calendar day, not UTC midnight, so it does not slide to the previous day west of
+Greenwich the way `new Date('2026-08-14')` does. Anything unparseable is ignored
+rather than thrown.
+
+`(dateSelected)` always emits a real `Date` at local midnight, whatever went in.
+
+### Fixed in 3.1.0
+
+- **The weekday header did not follow `firstDayOfWeek`.** Overriding the first
+  column rotated the grid but left the header where the locale put it, so every
+  label sat above the wrong column. Passing `[firstDayOfWeek]="0"` to the
+  Monday-first English locale showed `M T W T F S S` over a Sunday-first grid.
+  A weekday named in `availableWeekDays` by its `longName` resolved to the wrong
+  day for the same reason.
+- **A date arriving as a string threw** `date.getMonth is not a function` and
+  took the whole calendar down with it. `selectedDates`, `availableDates` and
+  `showMonthOf()` now accept a `Date`, a timestamp or a date string, and read a
+  `YYYY-MM-DD` string as a local day rather than UTC midnight.
+- **`availableDates` only matched a zero-padded key.** `2026-3-4` silently
+  matched nothing; days are normalized on both sides now.
+- **The "today" ring was fixed at the moment the component was created.** A page
+  left open past midnight kept marking yesterday.
+- A custom locale with a short `months` array printed `undefined 2026` as the
+  month label.
 
 ## Migrating from 2.x
 

@@ -3,9 +3,12 @@ import {
   addMonths,
   daysInMonth,
   leadingBlankCount,
+  normalizeWeekday,
+  orderWeekdays,
   startOfDay,
   startOfMonth,
   toDateKey,
+  toLocalDate,
 } from './date-utils';
 import { engLocale } from './english';
 import { frLocale } from './french';
@@ -18,6 +21,7 @@ import type {
   CalendarDay,
   CalendarLocale,
   CalendarSelection,
+  DateLike,
 } from './locale';
 
 const BUILT_IN_LOCALES: Readonly<Record<string, CalendarLocale>> = {
@@ -103,8 +107,11 @@ export class NgxModernCalendarComponent {
   /** Supply a full locale to go beyond the built-in five. Wins over `language`. */
   readonly locale = input<CalendarLocale | null>(null);
 
-  /** Dates to render as selected. */
-  readonly selectedDates = input<readonly Date[]>([]);
+  /**
+   * Dates to render as selected. A `Date`, a timestamp or a `YYYY-MM-DD`
+   * string; anything unparseable is ignored rather than thrown.
+   */
+  readonly selectedDates = input<readonly DateLike[]>([]);
 
   /** Restrict selectable days to `availableDates` / `availableWeekDays`. */
   readonly datesFilter = input(false);
@@ -130,39 +137,52 @@ export class NgxModernCalendarComponent {
   /** First of the currently displayed month. */
   private readonly viewDate = signal(startOfMonth(new Date()));
 
-  private readonly today = startOfDay(new Date());
-
   private readonly activeLocale = computed(
     () => this.locale() ?? BUILT_IN_LOCALES[this.language()] ?? engLocale,
   );
 
   protected readonly direction = computed(() => this.activeLocale().direction ?? 'ltr');
 
-  protected readonly weekdays = computed<readonly CalendarDay[]>(() =>
-    [...this.activeLocale().days].sort((a, b) => a.priority - b.priority),
+  /** The weekday the locale's own `days` ordering is anchored to. */
+  private readonly localeWeekStart = computed(() =>
+    normalizeWeekday(this.activeLocale().firstDayOfWeek ?? DEFAULT_FIRST_DAY_OF_WEEK),
   );
 
   private readonly weekStart = computed(() => {
     const override = this.firstDayOfWeek();
-    const configured = override ?? this.activeLocale().firstDayOfWeek ?? DEFAULT_FIRST_DAY_OF_WEEK;
-    return ((configured % 7) + 7) % 7;
+    return override === null || override === undefined
+      ? this.localeWeekStart()
+      : normalizeWeekday(override);
   });
 
-  protected readonly monthLabel = computed(() => {
-    const view = this.viewDate();
-    return `${this.activeLocale().months[view.getMonth()]} ${view.getFullYear()}`;
-  });
+  /**
+   * Header labels, rotated to the first column actually in use so they keep
+   * sitting above the right dates when `firstDayOfWeek` overrides the locale.
+   */
+  protected readonly weekdays = computed<readonly CalendarDay[]>(() =>
+    orderWeekdays(this.activeLocale().days, this.localeWeekStart(), this.weekStart()),
+  );
+
+  protected readonly monthLabel = computed(() => this.labelFor(this.viewDate()));
 
   protected readonly previousMonthLabel = computed(() => this.adjacentMonthLabel(-1));
   protected readonly nextMonthLabel = computed(() => this.adjacentMonthLabel(1));
 
   private readonly selectedKeys = computed(
-    () => new Set(this.selectedDates().map((date) => toDateKey(date))),
+    () => new Set(this.selectedDates().map((date) => toDateKey(date)).filter((key) => key !== '')),
   );
 
-  private readonly availableDatesByKey = computed(
-    () => new Map(this.availableDates().map((entry) => [entry.date, entry])),
-  );
+  /** Keyed by a normalized day, so `2026-8-14` and a `Date` both match. */
+  private readonly availableDatesByKey = computed(() => {
+    const byKey = new Map<string, AvailableDate>();
+    for (const entry of this.availableDates()) {
+      const key = toDateKey(entry.date);
+      if (key !== '') {
+        byKey.set(key, entry);
+      }
+    }
+    return byKey;
+  });
 
   protected readonly cells = computed<readonly CalendarCell[]>(() => {
     const view = this.viewDate();
@@ -170,6 +190,9 @@ export class NgxModernCalendarComponent {
     const month = view.getMonth();
     const blanks = leadingBlankCount(view, this.weekStart());
     const total = daysInMonth(year, month);
+    // Re-read per build so a page left open past midnight still marks the
+    // right day, instead of the day the component happened to be created on.
+    const today = startOfDay(new Date());
 
     const cells: CalendarCell[] = [];
     for (let index = 0; index < blanks; index++) {
@@ -191,9 +214,9 @@ export class NgxModernCalendarComponent {
         key,
         date,
         dayOfMonth,
-        selectable: this.isSelectable(date, data),
+        selectable: this.isSelectable(date, data, today),
         selected: this.selectedKeys().has(key),
-        today: date.getTime() === this.today.getTime(),
+        today: date.getTime() === today.getTime(),
         data,
       });
     }
@@ -216,9 +239,13 @@ export class NgxModernCalendarComponent {
     this.goToMonth(1);
   }
 
-  /** Jump the view to the month containing `date`. */
-  showMonthOf(date: Date): void {
-    const next = startOfMonth(date);
+  /** Jump the view to the month containing `date`. Ignores an unparseable value. */
+  showMonthOf(date: DateLike): void {
+    const parsed = toLocalDate(date);
+    if (parsed === null) {
+      return;
+    }
+    const next = startOfMonth(parsed);
     this.viewDate.set(next);
     this.monthChanged.emit(next);
   }
@@ -231,8 +258,13 @@ export class NgxModernCalendarComponent {
   }
 
   private adjacentMonthLabel(offset: number): string {
-    const target = addMonths(this.viewDate(), offset);
-    return `${this.activeLocale().months[target.getMonth()]} ${target.getFullYear()}`;
+    return this.labelFor(addMonths(this.viewDate(), offset));
+  }
+
+  /** A custom locale with a short `months` array must not print "undefined". */
+  private labelFor(date: Date): string {
+    const name = this.activeLocale().months[date.getMonth()] ?? '';
+    return `${name} ${date.getFullYear()}`.trim();
   }
 
   private matchAvailability(date: Date, key: string): AvailableDate | AvailableWeekDay | undefined {
@@ -249,8 +281,12 @@ export class NgxModernCalendarComponent {
     return entry.day === this.weekdays()[columnIndex]?.longName;
   }
 
-  private isSelectable(date: Date, data: AvailableDate | AvailableWeekDay | undefined): boolean {
-    if (!this.pastDates() && date.getTime() < this.today.getTime()) {
+  private isSelectable(
+    date: Date,
+    data: AvailableDate | AvailableWeekDay | undefined,
+    today: Date,
+  ): boolean {
+    if (!this.pastDates() && date.getTime() < today.getTime()) {
       return false;
     }
     return this.datesFilter() ? data !== undefined : true;

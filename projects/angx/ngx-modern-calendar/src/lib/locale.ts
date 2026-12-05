@@ -1,3 +1,10 @@
+/**
+ * Anything the calendar will accept where a date is expected: a `Date`, a
+ * timestamp, or a date string. Values arriving from an API or a route
+ * parameter are usually strings, so inputs take all three.
+ */
+export type DateLike = Date | string | number;
+
 /** A weekday, positioned by `priority` (1 = first column of the grid). */
 export interface CalendarDay {
   longName: string;
@@ -21,7 +28,10 @@ export interface CalendarLocale {
 
 /** A date the calendar should treat as selectable, with optional payload. */
 export interface AvailableDate {
-  /** ISO `YYYY-MM-DD`. */
+  /**
+   * ISO `YYYY-MM-DD`. An unpadded `2026-3-4` is accepted too; the day is
+   * normalized before it is matched against the grid.
+   */
   date: string;
   [key: string]: unknown;
 }
